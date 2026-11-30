@@ -599,8 +599,8 @@ def file_operation(
 
         The script must be written against the Discovery/SpaceClaim scripting
         API, not the PyAnsys Geometry API. PyAnsys Geometry objects (``Modeler``, ``Sketch``,
-        ``instance``, ``design``) are NOT available inside the script, and script variables do not leak
-        into the ``run_python`` session (or vice versa).
+        ``instance``, ``design``) are NOT available inside the script, and script variables
+        do not leak into the ``run_python`` session (or vice versa).
 
         **Passing arguments**
 
