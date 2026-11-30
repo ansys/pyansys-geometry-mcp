@@ -87,6 +87,7 @@ def get_session_script(ctx: Context) -> str:
     ------
     ValueError
         If recorded commands cannot be formatted as valid Python.
+
     """
     app_context = get_geometry_ctx(ctx)
     commands = "\n".join(app_context.command_history)
@@ -122,6 +123,7 @@ def get_backend_status(ctx: Context) -> str:
     -------
     str
         Status message describing whether the product is connected.
+
     """
     app_context = get_geometry_ctx(ctx)
 
@@ -189,6 +191,7 @@ async def run_python(
         If execution succeeds but synchronizing the server-side design fails,
         ``success`` remains true and ``refresh_error`` describes the synchronization
         failure. Do not rerun successful geometry operations because of ``refresh_error``.
+
     """
     app_context = get_geometry_ctx(ctx)
     instance = app_context.product_instance
@@ -268,6 +271,7 @@ def create_design(ctx: Context, design_name: str) -> str:
     -------
     str
         Result message indicating success or failure.
+
     """
     app_context = get_geometry_ctx(ctx)
 
@@ -320,6 +324,7 @@ def get_design_info(ctx: Context) -> str:
     -------
     str
         Information about the design, or an error message if retrieval fails.
+
     """
     app_context = get_geometry_ctx(ctx)
 
@@ -440,6 +445,7 @@ def file_operation(
     -------
     str
         Result message describing the imported or exported file, or an error message.
+
     """
     app_context = get_geometry_ctx(ctx)
 
@@ -649,6 +655,7 @@ def run_iron_python(
 
         Check the returned type. A ``str`` always means the script did not run, and the
         message should be reported to the user rather than retried unchanged.
+
     """
     from pathlib import Path
 
