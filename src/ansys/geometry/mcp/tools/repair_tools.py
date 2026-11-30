@@ -32,6 +32,7 @@ tools with the server before it starts.
 
 """
 
+import inspect
 from types import SimpleNamespace
 from typing import Literal
 
@@ -99,26 +100,33 @@ def _summarize(operation: str, message, body_count: int) -> str:
     return " ".join(parts)
 
 
-@app.tool()
+@app.tool(
+    name="inspect_geometry",
+    description=inspect.cleandoc(
+        """
+        Report geometry issues (defects) found in the design, without modifying it.
+
+        This is the read-only diagnosis step for when the defect is not yet known.
+        Run it to find out what is wrong with an imported or defective geometry. Because it
+        does not change the model, it is always safe to call. It is also the way
+        to confirm what a repair actually changed.
+
+        If the user has already said what is wrong ("fix the short edges under
+        0.5 mm"), skip this tool and call ``repair_geometry`` directly.
+
+        By default every body in the active design is inspected. Narrow the scope
+        with exactly one of ``body_ids``, ``named_selection``, or
+        ``selection_handle``.
+        """
+    ),
+)
 def inspect_geometry(
     ctx: Context,
     body_ids: list[str] | None = None,
     named_selection: str | None = None,
     selection_handle: str | None = None,
 ) -> str:
-    """Report geometry issues (defects) found in the design, without modifying it.
-
-    This is the read-only diagnosis step for when the defect is not yet known.
-    Run it to find out what is wrong with an imported or defective geometry. Because it
-    does not change the model, it is always safe to call. It is also the way
-    to confirm what a repair actually changed.
-
-    If the user has already said what is wrong ("fix the short edges under
-    0.5 mm"), skip this tool and call ``repair_geometry`` directly.
-
-    By default every body in the active design is inspected. Narrow the scope
-    with exactly one of ``body_ids``, ``named_selection``, or
-    ``selection_handle``.
+    """Resolve the requested body scope and format inspection results.
 
     Parameters
     ----------
@@ -176,7 +184,74 @@ def inspect_geometry(
         return f"Error inspecting geometry: {e}"
 
 
-@app.tool()
+@app.tool(
+    name="repair_geometry",
+    description=inspect.cleandoc(
+        """
+        Repair defective geometry by finding and fixing one class of problem area.
+
+        Use this to clean up imported or faulty CAD. Remove slivers and small
+        faces, fill missing faces, merge fragmented edges, simplify over-complex
+        faces, stitch surfaces into solids, or find and remove logos.
+
+        When the user has already named the defect ("fix the short edges under
+        0.5 mm", "stitch these surfaces"), call this tool directly. Running
+        ``inspect_geometry`` first is unnecessary. Reach for ``inspect_geometry``
+        only when the defect is unknown and needs diagnosing first.
+
+        ``operation`` selects what to repair:
+
+        - ``"all"``
+            Run the backend's blanket repair, letting it inspect and fix everything
+            it can across the scope. Use it when the user explicitly asks for an
+            automatic whole-design repair. An undiagnosed problem should go to
+            ``inspect_geometry`` first. Accepts no tuning parameters. If one
+            is supplied, including ``comprehensive_result``, it is rejected.
+        - ``"short_edges"``
+            Remove edges shorter than ``length``. Accepts ``length``.
+        - ``"extra_edges"``
+            Remove redundant edges that do not bound a real feature.
+        - ``"split_edges"``
+            Merge edges that were needlessly split. Accepts ``angle`` and ``length``.
+        - ``"simplify"``
+            Replace over-complex (spline) faces with analytic ones where possible.
+        - ``"stitch_faces"``
+            Join adjacent surface bodies into solids. Accepts ``max_distance``,
+            ``allow_multiple_bodies``, ``maintain_components``, and
+            ``check_for_coincidence``.
+        - ``"missing_faces"``
+            Find gaps where faces are missing and fix each detected region.
+            This can help solidify open surface bodies by closing missing-face gaps.
+            Accepts ``angle`` and ``distance`` thresholds.
+        - ``"small_faces"``
+            Find and fix small face regions. Accepts ``area`` and ``width``
+            thresholds.
+        - ``"logos"``
+            Find and remove logos. Accepts ``min_height`` and ``max_height``.
+            ``max_height`` is required and has no default: if the user has not
+            given one, ask them for it before calling. Do not choose a value
+            yourself, because a height that is too large also removes real
+            features such as bolt heads.
+            Requires Ansys 25R2 or later (26R1 or later on Linux).
+            Reports only the backend success flag, not logo or repair counts.
+
+        Passing a tuning parameter that the chosen operation does not accept is
+        rejected rather than silently ignored.
+
+        By default every body in the active design is repaired. Narrow the scope
+        with exactly one of ``body_ids``, ``named_selection``, or
+        ``selection_handle``.
+
+        Partial repair is a normal outcome. The modeling kernel legitimately
+        declines work that would invalidate adjacent topology, so problem areas can
+        remain afterwards. The reported ``found``/``repaired`` counts are results
+        for this call only, not totals for the design. Report them as such rather
+        than measuring the model to confirm them. If the user asks what state the
+        design is actually in, re-run ``inspect_geometry`` scoped to the bodies
+        this call modified. Do not count edges or faces by hand.
+        """
+    ),
+)
 def repair_geometry(
     ctx: Context,
     operation: RepairOperation,
@@ -196,67 +271,7 @@ def repair_geometry(
     min_height: float | None = None,
     max_height: float | None = None,
 ) -> str:
-    """Repair defective geometry by finding and fixing one class of problem area.
-
-    Use this to clean up imported or faulty CAD. Remove slivers and small
-    faces, fill missing faces, merge fragmented edges, simplify over-complex
-    faces, stitch surfaces into solids, or find and remove logos.
-
-    When the user has already named the defect ("fix the short edges under
-    0.5 mm", "stitch these surfaces"), call this tool directly. Running
-    ``inspect_geometry`` first is unnecessary. Reach for ``inspect_geometry``
-    only when the defect is unknown and needs diagnosing first.
-
-    ``operation`` selects what to repair:
-
-    - ``"all"``
-        Run the backend's blanket repair, letting it inspect and fix everything
-        it can across the scope. Use it when the user explicitly asks for an
-        automatic whole-design repair. An undiagnosed problem should go to
-        ``inspect_geometry`` first. Accepts no tuning parameters. If one
-        is supplied, including ``comprehensive_result``, it is rejected.
-    - ``"short_edges"``
-        Remove edges shorter than ``length``. Accepts ``length``.
-    - ``"extra_edges"``
-        Remove redundant edges that do not bound a real feature.
-    - ``"split_edges"``
-        Merge edges that were needlessly split. Accepts ``angle`` and ``length``.
-    - ``"simplify"``
-        Replace over-complex (spline) faces with analytic ones where possible.
-    - ``"stitch_faces"``
-        Join adjacent surface bodies into solids. Accepts ``max_distance``,
-        ``allow_multiple_bodies``, ``maintain_components``, and
-        ``check_for_coincidence``.
-    - ``"missing_faces"``
-        Find gaps where faces are missing and fix each detected region.
-        This can help solidify open surface bodies by closing missing-face gaps.
-        Accepts ``angle`` and ``distance`` thresholds.
-    - ``"small_faces"``
-        Find and fix small face regions. Accepts ``area`` and ``width``
-        thresholds.
-    - ``"logos"``
-        Find and remove logos. Accepts ``min_height`` and ``max_height``.
-        ``max_height`` is required and has no default: if the user has not
-        given one, ask them for it before calling. Do not choose a value
-        yourself, because a height that is too large also removes real
-        features such as bolt heads.
-        Requires Ansys 25R2 or later (26R1 or later on Linux).
-        Reports only the backend success flag, not logo or repair counts.
-
-    Passing a tuning parameter that the chosen operation does not accept is
-    rejected rather than silently ignored.
-
-    By default every body in the active design is repaired. Narrow the scope
-    with exactly one of ``body_ids``, ``named_selection``, or
-    ``selection_handle``.
-
-    Partial repair is a normal outcome. The modeling kernel legitimately
-    declines work that would invalidate adjacent topology, so problem areas can
-    remain afterwards. The reported ``found``/``repaired`` counts are results
-    for this call only, not totals for the design. Report them as such rather
-    than measuring the model to confirm them. If the user asks what state the
-    design is actually in, re-run ``inspect_geometry`` scoped to the bodies
-    this call modified. Do not count edges or faces by hand.
+    """Validate repair options and call the backend repair API.
 
     Parameters
     ----------

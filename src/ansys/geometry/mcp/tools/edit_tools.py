@@ -26,9 +26,8 @@ to the live product instance and command history).
 How to add a tool
 -----------------
 1. Define a Python function with type-annotated parameters.
-2. Add a NumPy-style docstring. The summary line becomes the tool description
-   visible to the AI assistant.
-3. Decorate it with ``@app.tool()``.
+2. Move the summary and high-level instructions into ``@app.tool(description=...)``.
+3. Keep the NumPy-style docstring focused on developer-facing documentation.
 4. Access the product instance::
 
        app_context = get_geometry_ctx(ctx)
@@ -41,6 +40,7 @@ with the server before it starts.
 
 """
 
+import inspect
 from typing import Literal
 
 from ansys.common.mcp.logging_config import get_logger
@@ -52,23 +52,30 @@ from ansys.geometry.mcp.misc.auxiliary import find_bodies_by_id, get_geometry_ct
 logger = get_logger(__name__)
 
 
-@app.tool()
+@app.tool(
+    name="boolean_operation",
+    description=inspect.cleandoc(
+        """
+        Perform a Boolean subtract, union, or intersection on two bodies.
+
+        The target body survives the operation and the tool body is consumed.
+
+        - For ``subtract``, the tool body's volume is removed from the target.
+        - For ``unite``, the tool is merged into the target.
+        - For ``intersect``, the target is reduced to the volume common to both bodies.
+
+        Bodies are addressed by ID. Look up each body named by the user with
+        ``list_entities(entity_type="body", name=...)`` first.
+        """
+    ),
+)
 def boolean_operation(
     ctx: Context,
     operation: Literal["subtract", "unite", "intersect"],
     target_body_id: str,
     tool_body_id: str,
 ) -> str:
-    """Perform a Boolean subtract, union, or intersection on two bodies.
-
-    The target body survives the operation and the tool body is consumed.
-
-    - For ``subtract``, the tool body's volume is removed from the target.
-    - For ``unite``, the tool is merged into the target.
-    - For ``intersect``, the target is reduced to the volume common to both bodies.
-
-    Bodies are addressed by ID. Look up each body named by the user with
-    ``list_entities(entity_type="body", name=...)`` first.
+    """Resolve body IDs and invoke the requested Boolean operation.
 
     Parameters
     ----------

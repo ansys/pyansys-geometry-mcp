@@ -29,9 +29,9 @@ combination.
 How to add a tool
 -----------------
 1. Define a Python function with type-annotated parameters.
-2. Add a NumPy-style docstring. The summary line becomes the tool description
-   visible to the AI assistant.
-3. Decorate it with ``@app.tool()``.
+2. Keep the NumPy-style docstring focused on developer-facing parameter and return
+   documentation.
+3. Pass a concise, action-oriented description to ``@app.tool(description=...)``.
 4. Access the product instance::
 
        app_context = ctx.fastmcp._lifespan_result
@@ -44,6 +44,7 @@ with the server before it starts.
 
 """
 
+import inspect
 from typing import Literal
 import uuid
 
@@ -296,7 +297,49 @@ def _list_entities_transcript(
     )
 
 
-@app.tool()
+@app.tool(
+    name="list_entities",
+    description=inspect.cleandoc(
+        """
+        List the entities of a given type in the active design.
+
+        This is the discovery tool. Use it to find the exact body, component, face, and edge IDs
+        that other tools expect as input, with body paths and component names for context.
+        Body and component names need not be unique, so other tools take IDs.
+
+        Users refer to bodies by name. To turn a body name into its ID, call this
+        tool with ``entity_type="body"`` and ``name`` set to that name. If more than
+        one body matches, use the component path to tell them apart, or ask the
+        user which one they mean.
+
+        Behavior per ``entity_type``:
+
+        - ``"body"``: ``id=<body id>  path=<component path>/<body name>`` for every
+          body, e.g. ``id=0:12  path=MainComponent/Cylinder``. Pass ``name`` to
+          list only bodies with that name, and ``component_id`` to restrict the
+          listing to one component and its children.
+        - ``"component"``: the component hierarchy as an indented tree of
+          ``id=<component id>  name=<component name>`` lines. Component names
+          need not be unique, so use the ID to refer to a component.
+        - ``"face"``: ``id=<face id>  surface_type=<type>`` for every face of
+          ``body_id``. Use it whenever a face ID is needed, or to answer
+          questions about how many faces a body has or which faces are planes,
+          cylinders, cones, and so on.
+        - ``"edge"``: ``id=<edge id>  curve_type=<type>`` for every edge of
+          ``body_id``. Use it whenever an edge ID is needed, or to answer
+          questions about how many edges a body has or which edges are lines,
+          circles, arcs, and so on.
+        - ``"design_curves"``, ``"datum_points"``, ``"datum_planes"``, ``"datum_lines"``,
+          and ``"coordinate_systems"``: ``id=<entity id>  path=<component path>/<name>``
+          for live objects throughout the design, including nested components.
+          Design curves include construction lines left by modeling operations;
+          they are separate from body edges. Pass ``name`` for an exact case-insensitive
+          name match or ``component_id`` to restrict the listing to a component and
+          its children. Use these IDs with the PyAnsys Geometry API through
+          ``run_python``; selection-builder tools accept only bodies, faces, and edges.
+        """
+    ),
+)
 def list_entities(
     ctx: Context,
     entity_type: Literal[
@@ -314,42 +357,7 @@ def list_entities(
     component_id: str | None = None,
     name: str | None = None,
 ) -> str:
-    """List the entities of a given type in the active design.
-
-    This is the discovery tool. Use it to find the exact body, component, face, and edge IDs
-    that other tools expect as input, with body paths and component names for context.
-    Body and component names need not be unique, so other tools take IDs.
-
-    Users refer to bodies by name. To turn a body name into its ID, call this
-    tool with ``entity_type="body"`` and ``name`` set to that name. If more than
-    one body matches, use the component path to tell them apart, or ask the
-    user which one they mean.
-
-    Behavior per ``entity_type``:
-
-    - ``"body"``: ``id=<body id>  path=<component path>/<body name>`` for every
-      body, e.g. ``id=0:12  path=MainComponent/Cylinder``. Pass ``name`` to
-      list only bodies with that name, and ``component_id`` to restrict the
-      listing to one component and its children.
-    - ``"component"``: the component hierarchy as an indented tree of
-      ``id=<component id>  name=<component name>`` lines. Component names
-      need not be unique, so use the ID to refer to a component.
-    - ``"face"``: ``id=<face id>  surface_type=<type>`` for every face of
-      ``body_id``. Use it whenever a face ID is needed, or to answer
-      questions about how many faces a body has or which faces are planes,
-      cylinders, cones, and so on.
-    - ``"edge"``: ``id=<edge id>  curve_type=<type>`` for every edge of
-      ``body_id``. Use it whenever an edge ID is needed, or to answer
-      questions about how many edges a body has or which edges are lines,
-      circles, arcs, and so on.
-    - ``"design_curves"``, ``"datum_points"``, ``"datum_planes"``, ``"datum_lines"``,
-      and ``"coordinate_systems"``: ``id=<entity id>  path=<component path>/<name>``
-      for live objects throughout the design, including nested components.
-      Design curves include construction lines left by modeling operations;
-      they are separate from body edges. Pass ``name`` for an exact case-insensitive
-      name match or ``component_id`` to restrict the listing to a component and
-      its children. Use these IDs with the PyAnsys Geometry API through
-      ``run_python``; selection-builder tools accept only bodies, faces, and edges.
+    """Format live design entities as a newline-separated listing.
 
     Parameters
     ----------
@@ -438,21 +446,28 @@ def list_entities(
         return f"Error listing {entity_type} entities: {e}"
 
 
-@app.tool()
+@app.tool(
+    name="create_selection_builder",
+    description=inspect.cleandoc(
+        """
+        Create an empty selection builder in the product backend.
+
+        Use a selection builder when a selection request needs multiple query or refinement
+        steps. Start with ``select_entities``, refine with ``filter_entities`` or add related
+        entities with ``extend_selection``, and use ``order_entities`` or ``group_entities``
+        when ranking or grouping is useful. Save the final set with ``create_named_selection``.
+        If the requested entities are already known by ID and only need a label, call
+        ``create_named_selection`` directly without a builder. Resolve body names to IDs with
+        ``list_entities`` first.
+
+        Call this tool only to start a brand-new selection. If a selection builder already
+        exists from earlier in this conversation, reuse its handle in the other
+        selection tools instead of calling it again.
+        """
+    ),
+)
 def create_selection_builder(ctx: Context) -> str:
-    """Create an empty selection builder in the product backend.
-
-    Use a selection builder when a selection request needs multiple query or refinement
-    steps. Start with ``select_entities``, refine with ``filter_entities`` or add related
-    entities with ``extend_selection``, and use ``order_entities`` or ``group_entities``
-    when ranking or grouping is useful. Save the final set with ``create_named_selection``.
-    If the requested entities are already known by ID and only need a label, call
-    ``create_named_selection`` directly without a builder. Resolve body names to IDs with
-    ``list_entities`` first.
-
-    Call this tool only to start a brand-new selection. If a selection builder already
-    exists from earlier in this conversation, reuse its handle in the other
-    selection tools instead of calling it again.
+    """Register a backend selection builder for later requests.
 
     Parameters
     ----------
@@ -490,7 +505,33 @@ def create_selection_builder(ctx: Context) -> str:
         return f"Error creating selection builder: {e}"
 
 
-@app.tool()
+@app.tool(
+    name="select_entities",
+    description=inspect.cleandoc(
+        """
+        Query the design for entities matching a property and store them in a selection builder.
+
+        Query the design for the starting set of bodies, faces, or edges in a selection
+        workflow. The result replaces the builder's current selection for that entity type.
+        Queries search the whole design. To select only faces or edges of specific bodies,
+        such as "the circular edges of the plate", pass those bodies' IDs as ``body_ids``.
+        Follow with ``filter_entities`` to narrow the set, ``extend_selection`` to add
+        related entities, or ``create_named_selection`` to save the final set. Pass one
+        ``criteria`` value with its one or more corresponding arguments. Available criteria depend
+        on ``entity_type``.
+
+        Criteria by ``entity_type``:
+
+        - ``"body"``: ``all``, ``visible``, ``solid``, ``surface``, ``named_selection``,
+          ``name``, ``volume``, ``surface_area``, ``x_location``, ``y_location``,
+          ``z_location``, ``color``
+        - ``"face"``: ``all``, ``visible``, ``named_selection``, ``area``,
+          ``x_location``, ``y_location``, ``z_location``, ``color``
+        - ``"edge"``: ``all``, ``visible``, ``named_selection``, ``length``,
+          ``x_location``, ``y_location``, ``z_location``
+        """
+    ),
+)
 def select_entities(
     ctx: Context,
     selection_handle: str,
@@ -519,26 +560,7 @@ def select_entities(
     range_type: Literal["intersect", "contain"] = "intersect",
     body_ids: list[str] | None = None,
 ) -> list[str] | str:
-    """Query the design for entities matching a property and store them in a selection builder.
-
-    Query the design for the starting set of bodies, faces, or edges in a selection
-    workflow. The result replaces the builder's current selection for that entity type.
-    Queries search the whole design. To select only faces or edges of specific bodies,
-    such as "the circular edges of the plate", pass those bodies' IDs as ``body_ids``.
-    Follow with ``filter_entities`` to narrow the set, ``extend_selection`` to add
-    related entities, or ``create_named_selection`` to save the final set. Pass one
-    ``criteria`` value with its one or more corresponding arguments. Available criteria depend
-    on ``entity_type``.
-
-    Criteria by ``entity_type``:
-
-    - ``"body"``: ``all``, ``visible``, ``solid``, ``surface``, ``named_selection``,
-      ``name``, ``volume``, ``surface_area``, ``x_location``, ``y_location``,
-      ``z_location``, ``color``
-    - ``"face"``: ``all``, ``visible``, ``named_selection``, ``area``,
-      ``x_location``, ``y_location``, ``z_location``, ``color``
-    - ``"edge"``: ``all``, ``visible``, ``named_selection``, ``length``,
-      ``x_location``, ``y_location``, ``z_location``
+    """Apply selection criteria and store matching IDs in the builder.
 
     Parameters
     ----------
@@ -732,7 +754,29 @@ def select_entities(
         return f"Error selecting {entity_type} entities: {e}"
 
 
-@app.tool()
+@app.tool(
+    name="filter_entities",
+    description=inspect.cleandoc(
+        """
+        Narrow the entities already held in a selection builder to those matching a condition.
+
+        Unlike ``select_entities``, which queries the whole design, this tool only keeps
+        a subset of the current selection. It does not search the design for new entities.
+        Populate the builder with ``select_entities`` or another selection operation first.
+        Use ``extend_selection`` when the request is to add related entities. Use
+        ``create_named_selection`` to save the resulting set.
+
+        Criteria by ``entity_type``:
+
+        - ``"body"``: ``volume``, ``surface_area``, ``face_count``, ``edge_count``,
+          ``loop_count``, ``surface_count``, ``curve_count``, ``color``, ``name``,
+          ``containing_surface_type``, ``containing_curve_type``, ``is_surface``, ``is_solid``
+        - ``"face"``: ``area``, ``perimeter``, ``edge_count``, ``loop_count``,
+          ``curve_count``, ``color``, ``containing_curve_type``
+        - ``"edge"``: ``length``, ``curve_type``
+        """
+    ),
+)
 def filter_entities(
     ctx: Context,
     selection_handle: str,
@@ -769,22 +813,7 @@ def filter_entities(
     | None = None,
     color: str | None = None,
 ) -> list[str] | str:
-    """Narrow the entities already held in a selection builder to those matching a condition.
-
-    Unlike ``select_entities``, which queries the whole design, this tool only keeps
-    a subset of the current selection. It does not search the design for new entities.
-    Populate the builder with ``select_entities`` or another selection operation first.
-    Use ``extend_selection`` when the request is to add related entities. Use
-    ``create_named_selection`` to save the resulting set.
-
-    Criteria by ``entity_type``:
-
-    - ``"body"``: ``volume``, ``surface_area``, ``face_count``, ``edge_count``,
-      ``loop_count``, ``surface_count``, ``curve_count``, ``color``, ``name``,
-      ``containing_surface_type``, ``containing_curve_type``, ``is_surface``, ``is_solid``
-    - ``"face"``: ``area``, ``perimeter``, ``edge_count``, ``loop_count``,
-      ``curve_count``, ``color``, ``containing_curve_type``
-    - ``"edge"``: ``length``, ``curve_type``
+    """Apply a filter to the entities currently stored in the builder.
 
     Parameters
     ----------
@@ -985,7 +1014,26 @@ def filter_entities(
         return f"Error filtering {entity_type} entities: {e}"
 
 
-@app.tool()
+@app.tool(
+    name="order_entities",
+    description=inspect.cleandoc(
+        """
+        Order the entities in a selection builder by a numeric property (ascending).
+
+        This ranks the entities already in the builder. It does not discover, add, or
+        remove entities. Use ``filter_entities`` to narrow the set, ``extend_selection``
+        to add related entities, or ``group_entities`` to partition it by a shared property.
+
+        Criteria by ``entity_type``:
+
+        - ``"body"``: ``volume``, ``surface_area``, ``face_count``, ``edge_count``,
+          ``loop_count``, ``surface_count``, ``curve_count``
+        - ``"face"``: ``area``, ``perimeter``, ``edge_count``, ``loop_count``,
+          ``curve_count`` (requires ``curve_type``)
+        - ``"edge"``: ``length``
+        """
+    ),
+)
 def order_entities(
     ctx: Context,
     selection_handle: str,
@@ -1005,19 +1053,7 @@ def order_entities(
     curve_type: Literal["line", "circle", "ellipse", "nurbs", "procedural", "helix", "spline"]
     | None = None,
 ) -> list[str] | str:
-    """Order the entities in a selection builder by a numeric property (ascending).
-
-    This ranks the entities already in the builder. It does not discover, add, or
-    remove entities. Use ``filter_entities`` to narrow the set, ``extend_selection``
-    to add related entities, or ``group_entities`` to partition it by a shared property.
-
-    Criteria by ``entity_type``:
-
-    - ``"body"``: ``volume``, ``surface_area``, ``face_count``, ``edge_count``,
-      ``loop_count``, ``surface_count``, ``curve_count``
-    - ``"face"``: ``area``, ``perimeter``, ``edge_count``, ``loop_count``,
-      ``curve_count`` (requires ``curve_type``)
-    - ``"edge"``: ``length``
+    """Order entities in the current selection by the requested property.
 
     Parameters
     ----------
@@ -1099,7 +1135,34 @@ def order_entities(
         return f"Error ordering {entity_type} entities: {e}"
 
 
-@app.tool()
+@app.tool(
+    name="group_entities",
+    description=inspect.cleandoc(
+        """
+        Group the entities in a selection builder by a shared property.
+
+        Each returned group contains entities that are equal in the chosen property.
+        Grouping applies only to entities already in the builder. It does not search the
+        design for additional matches. Use ``filter_entities`` to narrow the selection or
+        ``extend_selection`` to add related entities.
+
+        Criteria by ``entity_type``:
+
+        - ``"body"``: ``volume``, ``surface_area``, ``face_count``, ``edge_count``,
+          ``loop_count``, ``color``, ``name``
+        - ``"face"``: ``area``, ``perimeter``, ``body`` (group faces by owning body),
+          ``edge_count``, ``loop_count``, ``color``, ``coincident``
+        - ``"edge"``: ``curve_type``
+
+        Backend compatibility: face ``coincident`` grouping has been reported as
+        unimplemented on CoreService ``CORE_WINDOWS`` 27.1.0. Do not use that combination
+        on the affected backend. Other grouping properties, such as ``area`` or ``body``,
+        do not identify coincident faces; use them only when they match the request.
+        If no supported criterion satisfies the request, report the limitation rather
+        than substituting a different property.
+        """
+    ),
+)
 def group_entities(
     ctx: Context,
     selection_handle: str,
@@ -1119,27 +1182,7 @@ def group_entities(
         "curve_type",
     ],
 ) -> list[list[str]] | str:
-    """Group the entities in a selection builder by a shared property.
-
-    Each returned group contains entities that are equal in the chosen property.
-    Grouping applies only to entities already in the builder. It does not search the
-    design for additional matches. Use ``filter_entities`` to narrow the selection or
-    ``extend_selection`` to add related entities.
-
-    Criteria by ``entity_type``:
-
-    - ``"body"``: ``volume``, ``surface_area``, ``face_count``, ``edge_count``,
-      ``loop_count``, ``color``, ``name``
-    - ``"face"``: ``area``, ``perimeter``, ``body`` (group faces by owning body),
-      ``edge_count``, ``loop_count``, ``color``, ``coincident``
-    - ``"edge"``: ``curve_type``
-
-    Backend compatibility: face ``coincident`` grouping has been reported as
-    unimplemented on CoreService ``CORE_WINDOWS`` 27.1.0. Do not use that combination
-    on the affected backend. Other grouping properties, such as ``area`` or ``body``,
-    do not identify coincident faces; use them only when they match the request.
-    If no supported criterion satisfies the request, report the limitation rather
-    than substituting a different property.
+    """Group the current selection by the requested property.
 
     Parameters
     ----------
@@ -1208,7 +1251,37 @@ def group_entities(
         return f"Error grouping {entity_type} entities: {e}"
 
 
-@app.tool()
+@app.tool(
+    name="extend_selection",
+    description=inspect.cleandoc(
+        """
+        Extend a selection with additional entities related to the ones already selected.
+
+        The current selection is kept and matching entities from the specified scope
+        are added to it.
+        Use this when a request asks to include entities related to an existing selection.
+        Use ``filter_entities`` instead when it asks to keep only matching entities, and
+        ``create_named_selection`` when it asks to save the final selection under a name.
+
+        Criteria by ``entity_type``:
+
+        - ``"body"``: ``volume``, ``surface_area``, ``face_count``,
+          ``edge_count``, ``color``, ``name``, ``nearby``
+        - ``"face"``: ``area``, ``edge_count``, ``loop_count``, ``color``,
+          ``coincident``, ``coaxial``
+        - ``"edge"``: ``nearby``, ``connected``, ``tangent_chain``, ``coaxial``
+
+        Backend compatibility: body ``nearby`` is unsupported on CoreService backends,
+        regardless of ``distance``, including zero. Face ``coincident`` and edge
+        ``nearby``/``connected`` have also been reported as unimplemented on CoreService
+        ``CORE_WINDOWS`` 27.1.0. Do not use these combinations on the affected backend
+        or retry them with different distances. These restrictions take precedence over
+        the general criterion guidance below. Property-based criteria are not substitutes
+        for contact, coincidence, or connectivity. If no supported criterion satisfies
+        the request, report the limitation rather than claiming an equivalent selection.
+        """
+    ),
+)
 def extend_selection(
     ctx: Context,
     selection_handle: str,
@@ -1231,30 +1304,7 @@ def extend_selection(
     scope: Literal["all", "visible", "body"] = "all",
     distance: float | None = None,
 ) -> list[str] | str:
-    """Extend a selection with additional entities related to the ones already selected.
-
-    The current selection is kept and matching entities from the specified scope
-    are added to it.
-    Use this when a request asks to include entities related to an existing selection.
-    Use ``filter_entities`` instead when it asks to keep only matching entities, and
-    ``create_named_selection`` when it asks to save the final selection under a name.
-
-    Criteria by ``entity_type``:
-
-    - ``"body"``: ``volume``, ``surface_area``, ``face_count``,
-      ``edge_count``, ``color``, ``name``, ``nearby``
-    - ``"face"``: ``area``, ``edge_count``, ``loop_count``, ``color``,
-      ``coincident``, ``coaxial``
-    - ``"edge"``: ``nearby``, ``connected``, ``tangent_chain``, ``coaxial``
-
-    Backend compatibility: body ``nearby`` is unsupported on CoreService backends,
-    regardless of ``distance``, including zero. Face ``coincident`` and edge
-    ``nearby``/``connected`` have also been reported as unimplemented on CoreService
-    ``CORE_WINDOWS`` 27.1.0. Do not use these combinations on the affected backend
-    or retry them with different distances. These restrictions take precedence over
-    the general criterion guidance below. Property-based criteria are not substitutes
-    for contact, coincidence, or connectivity. If no supported criterion satisfies
-    the request, report the limitation rather than claiming an equivalent selection.
+    """Extend the current selection with entities returned by the backend.
 
     Parameters
     ----------
@@ -1342,7 +1392,35 @@ def extend_selection(
         return f"Error extending {entity_type} selection: {e}"
 
 
-@app.tool()
+@app.tool(
+    name="create_named_selection",
+    description=inspect.cleandoc(
+        """
+        Create a named selection containing geometry entities.
+
+        A named selection is a labelled group of entities that can later be
+        referenced by name (for example, for meshing or boundary conditions). Use this tool
+        to save the final result of a selection workflow or call it directly when the
+        requested entities are already known by ID. Resolve body names to IDs with
+        ``list_entities`` first. It stores the supplied entities. It does not discover
+        or refine them. At least one of ``selection_handle`` or an entity list must be provided.
+
+        Typical workflows:
+
+        - Use ``list_entities`` with ``entity_type="body"`` or ``"component"`` to find body or component
+          IDs. Then use ``entity_type="face"`` or ``"edge"`` on a body to obtain the face and edge IDs
+          to pass here.
+        - Build a selection with ``create_selection_builder`` followed by
+          ``select_entities``/``filter_entities``/``order_entities``/``group_entities``/
+          ``extend_selection``. Then pass that builder's ``selection_handle`` here to
+          save its currently selected bodies, faces, and edges as a named selection
+          (for example, "save the bodies/faces I selected as ..."). Use ``entity_types`` to
+          limit which of those types are saved.
+          The IDs those tools return can also be passed directly as ``body_ids``, ``face_ids``,
+          or ``edge_ids``.
+        """  # noqa: E501
+    ),
+)
 def create_named_selection(
     ctx: Context,
     name: str,
@@ -1359,28 +1437,7 @@ def create_named_selection(
     coordinate_system_ids: list[str] | None = None,
     datum_point_ids: list[str] | None = None,
 ) -> str:
-    """Create a named selection containing geometry entities.
-
-    A named selection is a labelled group of entities that can later be
-    referenced by name (for example, for meshing or boundary conditions). Use this tool
-    to save the final result of a selection workflow or call it directly when the
-    requested entities are already known by ID. Resolve body names to IDs with
-    ``list_entities`` first. It stores the supplied entities. It does not discover
-    or refine them. At least one of ``selection_handle`` or an entity list must be provided.
-
-    Typical workflows:
-
-    - Use ``list_entities`` with ``entity_type="body"`` or ``"component"`` to find body or component
-      IDs. Then use ``entity_type="face"`` or ``"edge"`` on a body to obtain the face and edge IDs
-      to pass here.
-    - Build a selection with ``create_selection_builder`` followed by
-      ``select_entities``/``filter_entities``/``order_entities``/``group_entities``/
-      ``extend_selection``. Then pass that builder's ``selection_handle`` here to
-      save its currently selected bodies, faces, and edges as a named selection
-      (for example, "save the bodies/faces I selected as ..."). Use ``entity_types`` to
-      limit which of those types are saved.
-      The IDs those tools return can also be passed directly as ``body_ids``, ``face_ids``,
-      or ``edge_ids``.
+    """Create a named selection from supplied IDs or a builder result.
 
     Parameters
     ----------
