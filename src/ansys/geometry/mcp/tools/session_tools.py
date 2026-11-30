@@ -23,9 +23,8 @@ to the live product instance and command history).
 How to add a tool
 -----------------
 1. Define a Python function with type-annotated parameters.
-2. Add a NumPy-style docstring. The summary line becomes the tool description.
-   visible to the AI assistant.
-3. Decorate it with ``@app.tool()``.
+2. Move the summary and high-level instructions into ``@app.tool(description=...)``.
+3. Keep the NumPy-style docstring focused on developer-facing documentation.
 4. Access the product instance::
 
        app_context = ctx.fastmcp._lifespan_result
@@ -38,6 +37,7 @@ with the server before it starts.
 
 """
 
+import inspect
 import json
 from typing import Literal
 
@@ -55,16 +55,23 @@ from ansys.geometry.mcp.misc.helpers import (
 logger = get_logger(__name__)
 
 
-@app.tool()
-def get_session_script(ctx: Context) -> str:
-    """Get recorded session commands as a reusable PyAnsys Geometry Python script.
+@app.tool(
+    name="get_session_script",
+    description=inspect.cleandoc(
+        """
+        Get recorded session commands as a reusable PyAnsys Geometry Python script.
 
-    The tool returns a formatted Python script containing the recorded backend connection setup
-    and commands in execution order, not a command list or Markdown. To replay the script,
-    install PyAnsys Geometry (``ansys-geometry-core``) and ensure access to the recorded backend
-    and any referenced files. Replaying repeats the recorded geometry changes.
-    The script includes only operations stored in command history. It excludes
-    backend script-file operations
+        The tool returns a formatted Python script containing the recorded backend connection setup
+        and commands in execution order, not a command list or Markdown. To replay the script,
+        install PyAnsys Geometry (``ansys-geometry-core``) and ensure access to the recorded backend
+        and any referenced files. Replaying repeats the recorded geometry changes.
+        The script includes only operations stored in command history. It excludes
+        backend script-file operations
+        """
+    ),
+)
+def get_session_script(ctx: Context) -> str:
+    """Format the recorded command history as Python source.
 
     Parameters
     ----------
@@ -96,9 +103,16 @@ def get_session_script(ctx: Context) -> str:
         raise ValueError("Recorded session commands are not valid Python.") from error
 
 
-@app.tool()
+@app.tool(
+    name="get_backend_status",
+    description=inspect.cleandoc(
+        """
+        Get the current status of the product backend.
+        """
+    ),
+)
 def get_backend_status(ctx: Context) -> str:
-    """Get the current status of the product backend.
+    """Read the current backend connection state.
 
     Parameters
     ----------
@@ -119,35 +133,42 @@ def get_backend_status(ctx: Context) -> str:
     return f"Product backend is connected: {app_context.product_instance}"
 
 
-@app.tool()
+@app.tool(
+    name="run_python",
+    description=inspect.cleandoc(
+        """
+        Perform any geometry/CAD operation that has no dedicated MCP tool.
+
+        Run PyAnsys Geometry API code to perform the operation.
+
+        This is the general-purpose fallback tool. When the user asks for a modeling,
+        query, or modification action (such as fillet, chamfer, shell, measure, pattern) and
+        no other tool matches it, do NOT answer that it is unsupported. Write the
+        equivalent ``ansys.geometry.core`` code and run it here. Choose a dedicated tool
+        whenever one exists. Use ``run_iron_python`` for Discovery/SpaceClaim scripting API
+        code or an existing script file. Never write a temporary file to run a few statements.
+
+        The session is persistent, so variables defined by one call stay available to the
+        next. ``instance`` (the ``Modeler``) and ``design`` are predefined. Import anything
+        else explicitly. Bodies, faces, and edges are reached
+        through the design tree (``design.bodies[0].faces[0].edges``) and edits are methods
+        on those objects. Only stdout is returned, so ``print()`` the values you need. Look
+        up the API with ``suggest_api`` and ``get_api_details`` before writing the code, and
+        use the documented signatures and imports as given without re-checking them.
+        Introspect with ``dir()`` or ``help()`` only for something the documentation does
+        not cover, or after a documented call raises an error.
+
+        The code runs in a separate process that is connected to the same geometry
+        service the other tools use, so bodies they created are immediately available
+        here, and bodies created here are immediately visible to them.
+        After successful execution, the server-side design cache is synchronized.
+        """
+    ),
+)
 async def run_python(
     ctx: Context, code: str, timeout: int = 300, no_output_timeout: int = 300
 ) -> str:
-    """Perform any geometry/CAD operation that has no dedicated MCP tool.
-
-    Run PyAnsys Geometry API code to perform the operation.
-
-    This is the general-purpose fallback tool. When the user asks for a modeling,
-    query, or modification action (such as fillet, chamfer, shell, measure, pattern) and
-    no other tool matches it, do NOT answer that it is unsupported. Write the
-    equivalent ``ansys.geometry.core`` code and run it here. Choose a dedicated tool
-    whenever one exists. Use ``run_iron_python`` for Discovery/SpaceClaim scripting API
-    code or an existing script file. Never write a temporary file to run a few statements.
-
-    The session is persistent, so variables defined by one call stay available to the
-    next. ``instance`` (the ``Modeler``) and ``design`` are predefined. Import anything
-    else explicitly. Bodies, faces, and edges are reached
-    through the design tree (``design.bodies[0].faces[0].edges``) and edits are methods
-    on those objects. Only stdout is returned, so ``print()`` the values you need. Look
-    up the API with ``suggest_api`` and ``get_api_details`` before writing the code, and
-    use the documented signatures and imports as given without re-checking them.
-    Introspect with ``dir()`` or ``help()`` only for something the documentation does
-    not cover, or after a documented call raises an error.
-
-    The code runs in a separate process that is connected to the same geometry
-    service the other tools use, so bodies they created are immediately available
-    here, and bodies created here are immediately visible to them.
-    After successful execution, the server-side design cache is synchronized.
+    """Execute code in the persistent Python session connected to the geometry service.
 
     Parameters
     ----------
@@ -228,9 +249,16 @@ async def run_python(
     return result
 
 
-@app.tool()
+@app.tool(
+    name="create_design",
+    description=inspect.cleandoc(
+        """
+        Create a new design in the product backend.
+        """
+    ),
+)
 def create_design(ctx: Context, design_name: str) -> str:
-    """Create a new design in the product backend.
+    """Create a backend design and refresh the persistent session.
 
     Parameters
     ----------
@@ -264,21 +292,28 @@ def create_design(ctx: Context, design_name: str) -> str:
         return f"Error creating design '{design_name}': {e}"
 
 
-@app.tool()
+@app.tool(
+    name="get_design_info",
+    description=inspect.cleandoc(
+        """
+        Get an inventory of the active design, including objects inside components.
+
+        Report counts of components, bodies, named selections, materials, coordinate
+        systems, datum points, planes and lines, beams, beam profiles, design points,
+        and design curves (including construction lines created as side effects of
+        patterns, revolves, and similar operations). Component-owned objects are
+        counted throughout the hierarchy, not just at the design root. Deleted
+        components and objects with an ``is_alive`` flag set to false are excluded.
+        Named selections, materials, and beam profiles are design-level collections.
+
+        Use this to check what exists in the design, find leftover construction
+        geometry, and as a final inventory check before exporting or saving.
+        Use ``list_entities`` to discover object IDs and component paths.
+        """
+    ),
+)
 def get_design_info(ctx: Context) -> str:
-    """Get an inventory of the active design, including objects inside components.
-
-    Report counts of components, bodies, named selections, materials, coordinate
-    systems, datum points, planes and lines, beams, beam profiles, design points,
-    and design curves (including construction lines created as side effects of
-    patterns, revolves, and similar operations). Component-owned objects are
-    counted throughout the hierarchy, not just at the design root. Deleted
-    components and objects with an ``is_alive`` flag set to false are excluded.
-    Named selections, materials, and beam profiles are design-level collections.
-
-    Use this to check what exists in the design, find leftover construction
-    geometry, and as a final inventory check before exporting or saving.
-    Use ``list_entities`` to discover object IDs and component paths.
+    """Count live design entities throughout the component hierarchy.
 
     Parameters
     ----------
@@ -338,7 +373,25 @@ def get_design_info(ctx: Context) -> str:
         return f"Error retrieving info for design: {e}"
 
 
-@app.tool()
+@app.tool(
+    name="file_operation",
+    description=inspect.cleandoc(
+        """
+        Import a geometry file or export the active design.
+
+        Use ``operation="import"`` to open a geometry file as a new design or insert it
+        into the active design. Supported extensions include ``scdocx``, ``dsco``,
+        ``pmdb``, ``step``, ``iges``, ``x_t``, ``xmt_txt``, ``stride``, and reader formats
+        such as ``CATIA``, ``Creo``, ``NX``, ``JT``, ``SOLIDWORKS``, ``Solid Edge``,
+        ``Inventor``, ``Rhino``, and ``AutoCAD``.
+
+        Use ``operation="export"`` to save the active design in ``fmd``, ``step``,
+        ``iges``, ``scdocx``, ``dsco``, ``parasolid_text``, or ``parasolid_bin`` format.
+        Use ``file_path`` to specify the exact export filename, or ``folder`` to use the
+        design name as the filename. Do not pass both.
+        """
+    ),
+)
 def file_operation(
     ctx: Context,
     operation: Literal["import", "export"],
@@ -352,18 +405,7 @@ def file_operation(
     import_named_selections: bool = True,
     cleanup_bodies: bool = False,
 ) -> str:
-    """Import a geometry file or export the active design.
-
-    Use ``operation="import"`` to open a geometry file as a new design or insert it
-    into the active design. Supported extensions include ``scdocx``, ``dsco``,
-    ``pmdb``, ``step``, ``iges``, ``x_t``, ``xmt_txt``, ``stride``, and reader formats
-    such as ``CATIA``, ``Creo``, ``NX``, ``JT``, ``SOLIDWORKS``, ``Solid Edge``,
-    ``Inventor``, ``Rhino``, and ``AutoCAD``.
-
-    Use ``operation="export"`` to save the active design in ``fmd``, ``step``,
-    ``iges``, ``scdocx``, ``dsco``, ``parasolid_text``, or ``parasolid_bin`` format.
-    Use ``file_path`` to specify the exact export filename, or ``folder`` to use the
-    design name as the filename. Do not pass both.
+    """Dispatch an import or export request to the geometry backend.
 
     Parameters
     ----------
@@ -536,53 +578,60 @@ def file_operation(
         return f"Error importing '{file_path}': {e}"
 
 
-@app.tool()
+@app.tool(
+    name="run_iron_python",
+    description=inspect.cleandoc(
+        """
+        Run Discovery/SpaceClaim scripting API code on the geometry backend.
+
+        Use this tool to execute Discovery/SpaceClaim script text or an existing script
+        file (for example "run C:/scripts/make_flange.py" or "replay this .scscript").
+        Provide exactly one of ``script`` and ``file_path``.
+
+        When NOT to use this tool: to execute PyAnsys Geometry API code. Use
+        ``run_python`` instead. That tool runs the PyAnsys Geometry API
+        (``instance``, ``design``, ...) in a persistent session, while this tool runs a
+        different language surface entirely. To load a CAD/geometry file (``.scdocx``,
+        ``.step``, ``.iges``, ``.x_t``, ...), use ``file_operation`` with ``operation="import"``.
+        Do not write a temporary script file: pass Discovery/SpaceClaim code as ``script``.
+
+        **Script language**
+
+        The script must be written against the Discovery/SpaceClaim scripting
+        API, not the PyAnsys Geometry API. PyAnsys Geometry objects (``Modeler``, ``Sketch``,
+        ``instance``, ``design``) are NOT available inside the script, and script variables
+        do not leak into the ``run_python`` session (or vice versa).
+
+        **Passing arguments**
+
+        ``args`` values must all be strings. The script receives them as a
+        dictionary of strings named ``argsDict`` and is responsible for converting them, for
+        example ``radius = MM(int(argsDict["radius"]))``. Pass ``{"radius": "1"}``, never
+        ``{"radius": 1}``. Omit ``args`` when the script takes no arguments.
+
+        **Returning values**
+
+        To get values back, the script must assign a dictionary named
+        ``result``, for example ``result = {"numBodies": numBodies}``. A script that does not
+        define ``result`` returns an empty dictionary even though it ran successfully.
+
+        **Side effects**
+
+        The script might create or modify the active design on the backend. Those
+        changes are not mirrored into this server's in-process design state or command
+        history, so after a script that edits geometry, refresh your view with
+        ``get_design_info``, ``list_entities``, or ``visualize`` before relying on
+        previously reported names, IDs, or counts.
+        """
+    ),
+)
 def run_iron_python(
     ctx: Context,
     file_path: str | None = None,
     args: dict[str, str] | None = None,
     script: str | None = None,
 ) -> str | dict[str, str]:
-    """Run Discovery/SpaceClaim scripting API code on the geometry backend.
-
-    Use this tool to execute Discovery/SpaceClaim script text or an existing script
-    file (for example "run C:/scripts/make_flange.py" or "replay this .scscript").
-    Provide exactly one of ``script`` and ``file_path``.
-
-    When NOT to use this tool: to execute PyAnsys Geometry API code. Use
-    ``run_python`` instead. That tool runs the PyAnsys Geometry API
-    (``instance``, ``design``, ...) in a persistent session, while this tool runs a
-    different language surface entirely. To load a CAD/geometry file (``.scdocx``,
-    ``.step``, ``.iges``, ``.x_t``, ...), use ``file_operation`` with ``operation="import"``.
-    Do not write a temporary script file: pass Discovery/SpaceClaim code as ``script``.
-
-    **Script language**
-
-    The script must be written against the Discovery/SpaceClaim scripting
-    API, not the PyAnsys Geometry API. PyAnsys Geometry objects (``Modeler``, ``Sketch``,
-    ``instance``, ``design``) are NOT available inside the script, and script variables do not leak
-    into the ``run_python`` session (or vice versa).
-
-    **Passing arguments**
-
-    ``args`` values must all be strings. The script receives them as a
-    dictionary of strings named ``argsDict`` and is responsible for converting them, for
-    example ``radius = MM(int(argsDict["radius"]))``. Pass ``{"radius": "1"}``, never
-    ``{"radius": 1}``. Omit ``args`` when the script takes no arguments.
-
-    **Returning values**
-
-    To get values back, the script must assign a dictionary named
-    ``result``, for example ``result = {"numBodies": numBodies}``. A script that does not
-    define ``result`` returns an empty dictionary even though it ran successfully.
-
-    **Side effects**
-
-    The script might create or modify the active design on the backend. Those
-    changes are not mirrored into this server's in-process design state or command
-    history, so after a script that edits geometry, refresh your view with
-    ``get_design_info``, ``list_entities``, or ``visualize`` before relying on
-    previously reported names, IDs, or counts.
+    """Execute a script on the backend's Discovery/SpaceClaim scripting surface.
 
     Parameters
     ----------

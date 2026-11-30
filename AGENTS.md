@@ -57,8 +57,9 @@ This rule governs *discovery*. Reading a tool's source is still expected once
 
 - Ruff, line length 100, double quotes. Lint rules: `D` (pydocstyle, numpy
   convention), `I` (isort), `PTH`, `TD`.
-- Every tool's docstring **is** its MCP description, so wording directly affects
-  whether a model picks the tool. Treat docstring edits as behavioural changes.
+- The ``description`` argument to ``@app.tool(...)`` is the MCP-facing tool description,
+  so wording directly affects whether a model picks the tool. Keep function docstrings
+  for developer-facing arguments, returns, raises, and implementation details.
 - New tool functions must be imported in `tools/__init__.py` or they are never
   registered.
 - `ansys-geometry-core` defaults to SI: a bare number is metres (m², m³ for areas

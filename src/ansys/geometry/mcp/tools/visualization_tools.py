@@ -25,9 +25,8 @@ to the live product instance and command history).
 How to add a tool
 -----------------
 1. Define a Python function with type-annotated parameters.
-2. Add a NumPy-style docstring. The summary line becomes the tool description.
-   visible to the AI assistant.
-3. Decorate it with ``@app.tool()``.
+2. Move the summary and high-level instructions into ``@app.tool(description=...)``.
+3. Keep the NumPy-style docstring focused on developer-facing documentation.
 4. Access the product instance::
 
        app_context = get_geometry_ctx(ctx)
@@ -40,6 +39,7 @@ with the server before it starts.
 
 """
 
+import inspect
 import time
 
 from ansys.common.mcp.logging_config import get_logger
@@ -51,9 +51,16 @@ from ansys.geometry.mcp.misc.auxiliary import get_geometry_ctx
 logger = get_logger(__name__)
 
 
-@app.tool()
+@app.tool(
+    name="read_image_in_base64",
+    description=inspect.cleandoc(
+        """
+        Read an image file and return its contents as a base64-encoded string.
+        """
+    ),
+)
 def read_image_in_base64(ctx: Context, image_path: str) -> dict[str, str]:
-    """Read an image file and return its contents as a base64-encoded string.
+    """Read a file and encode its bytes as base64.
 
     Parameters
     ----------
@@ -81,14 +88,21 @@ def read_image_in_base64(ctx: Context, image_path: str) -> dict[str, str]:
         return {"error": f"Error reading image '{image_path}': {e}"}
 
 
-@app.tool()
+@app.tool(
+    name="visualize",
+    description=inspect.cleandoc(
+        """
+        Open a 3D view of the active design or save an image when requested.
+        """
+    ),
+)
 def visualize(
     ctx: Context,
     path: str | None = None,
     save: bool = False,
     use_service_colors: bool = False,
 ) -> str:
-    """Open a 3D view of the active design or save an image when requested.
+    """Call the backend plotting API and return its result.
 
     Parameters
     ----------
