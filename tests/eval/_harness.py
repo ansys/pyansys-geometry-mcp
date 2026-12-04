@@ -30,6 +30,7 @@ repeats of the same prompt.
 import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 import os
 from typing import Any
 
@@ -116,6 +117,8 @@ class Attempt:
     arguments: dict[str, Any] | None = None
     text: str | None = None
     detail: str | None = None
+    finish_reason: str | None = None
+    refusal: str | None = None
 
     @property
     def passed(self) -> bool:
@@ -148,10 +151,14 @@ class CaseResult:
         for index, attempt in enumerate(self.attempts):
             if attempt.passed:
                 continue
-            lines.append(
+            line = (
                 f"  attempt {index}: {attempt.outcome} tool={attempt.tool_name!r}"
                 f" text={attempt.text!r} detail={attempt.detail}"
+                f" finish_reason={attempt.finish_reason}"
             )
+            if attempt.refusal:
+                line += f" refusal={attempt.refusal!r}"
+            lines.append(line)
         return "\n".join(lines)
 
     def as_dict(self) -> dict[str, Any]:
@@ -168,6 +175,8 @@ class CaseResult:
                     "arguments": a.arguments,
                     "text": a.text,
                     "detail": a.detail,
+                    "finish_reason": a.finish_reason,
+                    "refusal": a.refusal,
                 }
                 for a in self.attempts
             ],
@@ -204,6 +213,20 @@ def to_openai_tools(mcp_tools) -> list[dict[str, Any]]:
 def schemas_by_name(mcp_tools) -> dict[str, dict[str, Any]]:
     """Map each MCP tool name to its input JSON Schema."""
     return {tool.name: tool.inputSchema for tool in mcp_tools}
+
+
+def run_metadata(config: AzureConfig | None, repeats: int) -> dict[str, Any]:
+    """Describe the run so that reports from different runs can be compared.
+
+    The endpoint and deployment name are deliberately omitted: CI stores them as
+    secrets, and the report is uploaded as an unmasked artifact.
+    """
+    return {
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "api_version": config.api_version if config else None,
+        "temperature": config.temperature if config else None,
+        "repeats": repeats,
+    }
 
 
 async def run_once(
@@ -243,7 +266,16 @@ async def run_once(
     except Exception as err:  # noqa: BLE001 - transport failures are reported, not raised
         return Attempt(outcome=API_ERROR, detail=f"{type(err).__name__}: {err}")
 
-    return checker(response.choices[0].message, schemas or {})
+    choice = response.choices[0]
+    message = choice.message
+    attempt = checker(message, schemas or {})
+    # Checkers only score the response; keep the model's own words and stop reason
+    # so a declined or wrong tool call can be explained from the report.
+    if attempt.text is None:
+        attempt.text = message.content
+    attempt.finish_reason = choice.finish_reason
+    attempt.refusal = getattr(message, "refusal", None)
+    return attempt
 
 
 async def run_case(
