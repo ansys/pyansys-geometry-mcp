@@ -14,6 +14,13 @@ Explore geometry workflows and learn how to implement a custom tool.
 
         Build a heat sink and name its heat-input face through MCP tool calls.
 
+    .. grid-item-card:: Inspect and repair imported geometry
+        :padding: 2 2 2 2
+        :link: inspect_repair
+        :link-type: doc
+
+        Import an SCDOCX file, inspect it for issues, and run the general repair operation.
+
     .. grid-item-card:: Implement a custom tool
         :padding: 2 2 2 2
         :link: custom_tool
@@ -25,4 +32,5 @@ Explore geometry workflows and learn how to implement a custom tool.
     :hidden:
 
     heat_sink
+    inspect_repair
     custom_tool
