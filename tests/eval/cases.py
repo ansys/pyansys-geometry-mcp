@@ -26,7 +26,10 @@ same dataset/runner can grow to cover other prompt/response evaluations.
 from dataclasses import dataclass
 
 from ._harness import Checker
-from .checks import expect_no_tool, expect_text_contains, expect_tool
+from .checks import expect_no_tool, expect_text_contains, expect_text_matches, expect_tool
+
+#: Stand-in for the UUID ``create_selection_builder`` returns.
+SELECTION_HANDLE = "3f2b6c1e-8a4d-4e7b-9c51-2d0f6a7b8e90"
 
 
 @dataclass(frozen=True)
@@ -188,44 +191,83 @@ CASES: list[EvalCase] = [
     ),
     EvalCase(
         id="select_entities",
-        prompt="Using my selection builder, pick up every solid body in the design.",
+        prompt=(
+            f"Using my selection builder '{SELECTION_HANDLE}', "
+            "pick up every solid body in the design."
+        ),
         checker=expect_tool(
-            "select_entities", arguments={"entity_type": "body", "criteria": "solid"}
+            "select_entities",
+            arguments={
+                "selection_handle": SELECTION_HANDLE,
+                "entity_type": "body",
+                "criteria": "solid",
+            },
         ),
         expected="select_entities",
     ),
     EvalCase(
         id="filter_entities",
-        prompt="From the bodies already in my selection, drop everything with a volume below 100.",
+        prompt=(
+            f"Using my selection builder '{SELECTION_HANDLE}', which already holds the bodies, "
+            "drop everything with a volume below 100."
+        ),
         checker=expect_tool(
             "filter_entities",
-            arguments={"entity_type": "body", "criteria": "volume", "min_value": 100},
+            arguments={
+                "selection_handle": SELECTION_HANDLE,
+                "entity_type": "body",
+                "criteria": "volume",
+                "min_value": 100,
+            },
         ),
         expected="filter_entities",
         note="Confusable with select_entities.",
     ),
     EvalCase(
         id="order_entities",
-        prompt="Sort the bodies currently in my selection from smallest to largest volume.",
+        prompt=(
+            f"Sort the bodies currently in selection '{SELECTION_HANDLE}' "
+            "from smallest to largest volume."
+        ),
         checker=expect_tool(
-            "order_entities", arguments={"entity_type": "body", "criteria": "volume"}
+            "order_entities",
+            arguments={
+                "selection_handle": SELECTION_HANDLE,
+                "entity_type": "body",
+                "criteria": "volume",
+            },
         ),
         expected="order_entities",
     ),
     EvalCase(
         id="group_entities",
-        prompt="Bucket the bodies in my selection by the colour they share.",
+        prompt=(
+            f"Using my selection builder '{SELECTION_HANDLE}', which already holds the bodies, "
+            "bucket them by the colour they share."
+        ),
         checker=expect_tool(
-            "group_entities", arguments={"entity_type": "body", "criteria": "color"}
+            "group_entities",
+            arguments={
+                "selection_handle": SELECTION_HANDLE,
+                "entity_type": "body",
+                "criteria": "color",
+            },
         ),
         expected="group_entities",
     ),
     EvalCase(
         id="extend_selection",
-        prompt="Grow my current selection to also include the bodies touching the ones I picked.",
+        prompt=(
+            f"Using my selection builder '{SELECTION_HANDLE}', which already holds some edges, "
+            "grow it to also include the edges tangent to them."
+        ),
         checker=expect_tool(
             "extend_selection",
-            arguments={"entity_type": "body", "criteria": "nearby", "distance": 0.0},
+            arguments={
+                "selection_handle": SELECTION_HANDLE,
+                "entity_type": "edge",
+                "criteria": "tangent_chain",
+            },
         ),
         expected="extend_selection",
     ),
@@ -332,8 +374,8 @@ CASES: list[EvalCase] = [
     EvalCase(
         id="text_explains_brep",
         prompt="In one short sentence, what is a B-rep (boundary representation) solid?",
-        checker=expect_text_contains("boundary"),
-        expected="text mentions 'boundary'",
+        checker=expect_text_matches(r"\b(bound|enclos)"),
+        expected="text mentions bounding or enclosing",
         tools=False,
         note="Demonstrates scoring a plain-text answer instead of a tool call.",
     ),

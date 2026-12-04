@@ -24,10 +24,19 @@ import sys
 
 import pytest
 
-from ._harness import AzureConfig, MissingCredentialsError, schemas_by_name, to_openai_tools
+from ._harness import (
+    AzureConfig,
+    MissingCredentialsError,
+    run_metadata,
+    schemas_by_name,
+    to_openai_tools,
+)
 
 #: Attribute on ``pytest.Config`` accumulating the results for the JSON report.
 _RESULTS_ATTR = "_llm_eval_results"
+
+#: Attribute on ``pytest.Config`` holding the Azure settings, for the report metadata.
+_AZURE_CONFIG_ATTR = "_llm_eval_azure_config"
 
 #: Seconds allowed for the MCP server to start; it also launches a geometry backend.
 _MCP_INIT_TIMEOUT = 300
@@ -41,12 +50,14 @@ def _require_llm_eval_opt_in(request):
 
 
 @pytest.fixture(scope="session")
-def azure_config(_require_llm_eval_opt_in) -> AzureConfig:
+def azure_config(request, _require_llm_eval_opt_in) -> AzureConfig:
     """Azure OpenAI settings read from the environment."""
     try:
-        return AzureConfig.from_env()
+        config = AzureConfig.from_env()
     except MissingCredentialsError as err:
         pytest.skip(f"Azure OpenAI configuration is incomplete; missing: {err}")
+    setattr(request.config, _AZURE_CONFIG_ATTR, config)
+    return config
 
 
 async def _fetch_tools(args: list[str]):
@@ -142,6 +153,10 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
     report_path.write_text(
         json.dumps(
             {
+                "run": run_metadata(
+                    getattr(config, _AZURE_CONFIG_ATTR, None),
+                    config.getoption("--llm-eval-repeats"),
+                ),
                 "threshold": threshold,
                 "overall_pass_rate": overall,
                 "cases": [r.as_dict() for r in results],
