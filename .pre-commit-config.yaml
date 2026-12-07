@@ -13,13 +13,13 @@ repos:
           - "max_line_length=80,retain_line_breaks=true,retain_line_breaks_single=true"
 
   - repo: https://github.com/tox-dev/pyproject-fmt
-    rev: 02ef6d1c28994054a843e58604e1a343faa42987 # frozen: v2.31.2
+    rev: 57a6a0179af6096bc1f791cf92d4b0c3aaa84c41 # frozen: v2.31.3
     hooks:
       - id: pyproject-fmt
         args: [--keep-full-version]
 
   - repo: https://github.com/adamchainz/blacken-docs
-    rev: fda77690955e9b63c6687d8806bafd56a526e45f # frozen: 1.20.0
+    rev: a4325452c78e8296e792485f8d447ead5d9f8f09 # frozen: 1.21.0
     hooks:
       - id: blacken-docs
         additional_dependencies: [black==26.10.1]
@@ -48,7 +48,7 @@ repos:
           - --custom_license=Apache-2.0
 
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: a76b92851fc9eede9f9bc4073eb55202f34eb0df # frozen: 0.39.0
+    rev: 5cd68003238a7d47422b94d96a5fa492667cc92c # frozen: 0.40.0
     hooks:
       - id: check-github-workflows
 
