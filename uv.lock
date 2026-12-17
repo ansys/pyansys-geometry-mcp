@@ -229,16 +229,16 @@ wheels = [
 
 [[package]]
 name = "ansys-api-discovery"
-version = "1.2.19"
+version = "1.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ansys-api-geometry" },
     { name = "grpcio" },
     { name = "protobuf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/97/77/4fccd9817929ad4c26791c6becb55fbd75dbbf0ef98bb7fd5b5550749b0a/ansys_api_discovery-1.2.19.tar.gz", hash = "sha256:dc91e8e26e463c3b2df19d5902092cd183cc02cb8f1f2e29884c592e783dee40", size = 100319, upload-time = "2026-10-15T14:39:41.728Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/9d/f8b4ba32ec14efbd5e98ccc563ca6f82a22b0915b81d2ec73b0d2d13e864/ansys_api_discovery-1.3.0.tar.gz", hash = "sha256:759a0400d8526be98dad068eb1ac54cecff0ce8f802d0b0a29ab2120f48c2f9a", size = 102029, upload-time = "2026-12-17T07:51:29.79Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/bc/5935f1af04d4d9ec2b08cc69eb23b4214cf590bc185888a9125829b30d47/ansys_api_discovery-1.2.19-py3-none-any.whl", hash = "sha256:696eda8caa69459caa8e96f9b185a31325247ff709e27ea3a8017c2bd2c7ffaf", size = 1394454, upload-time = "2026-10-15T14:39:39.948Z" },
+    { url = "https://files.pythonhosted.org/packages/51/7d/b8b40aefe1be5ffc0884092338bc0ea62face7ecc1fcb6b4913e63296614/ansys_api_discovery-1.3.0-py3-none-any.whl", hash = "sha256:5c01fddfc946643e977c5a4e97679581067f6da8fc473eb8f850e5b9d3c3e292", size = 1410799, upload-time = "2026-12-17T07:51:28.357Z" },
 ]
 
 [[package]]
@@ -284,7 +284,7 @@ wheels = [
 
 [[package]]
 name = "ansys-geometry-core"
-version = "0.18.4"
+version = "0.18.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ansys-api-discovery" },
@@ -304,19 +304,18 @@ dependencies = [
     { name = "six" },
     { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/53/6d/f9fc2af894be7d3dda43aa93cf547138d26f052d82cb80a1d903b816d80b/ansys_geometry_core-0.18.4.tar.gz", hash = "sha256:f52cb004e210e7ac2458aa6adac1676edee325db4f67f4de4b563b7287583deb", size = 23442533, upload-time = "2026-11-05T21:16:36.936Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4c/eb/87746a99a39087700ca0921ed377e5d5ff9071afaa512b504fd42c642f26/ansys_geometry_core-0.18.5.tar.gz", hash = "sha256:4531db0941aacd3213d2e1e9153e9a8fdc643bca68afaf4ebfdffdcad08a43e3", size = 23751173, upload-time = "2026-12-17T09:51:44.923Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/63/7b/9094568a9c305094b9516928a7d8628fc7b6b7b65477cceb71e1c84ef8b1/ansys_geometry_core-0.18.4-py3-none-any.whl", hash = "sha256:d5768a47415f42715b715fff9828d6dd304c3792f8a2ae47350051ed5e9a5455", size = 611742, upload-time = "2026-11-05T21:16:34.962Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/08/ff93a31003208326f60969c44d4429f4e5a9eea3a881de78db6c5c3e6aba/ansys_geometry_core-0.18.5-py3-none-any.whl", hash = "sha256:79e51bd3b3f5f26642385066fe0e976af32e3ed0441fbe69f42c938a317995ca", size = 612780, upload-time = "2026-12-17T09:51:42.651Z" },
 ]
 
 [package.optional-dependencies]
 all = [
     { name = "ansys-platform-instancemanagement" },
-    { name = "ansys-tools-visualization-interface", extra = ["usd"] },
+    { name = "ansys-tools-visualization-interface", extra = ["usd"], marker = "python_full_version < '3.15'" },
     { name = "docker" },
     { name = "pygltflib" },
     { name = "pyvista", extra = ["jupyter"] },
-    { name = "usd-core" },
     { name = "vtk" },
 ]
 
@@ -392,7 +391,7 @@ tests = [
 [package.metadata]
 requires-dist = [
     { name = "ansys-common-mcp", specifier = ">=0.3.6" },
-    { name = "ansys-geometry-core", extras = ["all"], specifier = ">=0.18.4" },
+    { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.5" },
     { name = "black", specifier = ">=23.7.0" },
     { name = "isort", specifier = ">=5.13.0" },
 ]
@@ -400,7 +399,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "ansys-common-mcp", specifier = "==0.3.6" },
-    { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.4" },
+    { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.5" },
     { name = "ansys-sphinx-theme", extras = ["autoapi", "changelog"], specifier = "==1.12.1" },
     { name = "jupytext", specifier = "==1.19.8" },
     { name = "myst-parser", specifier = "==5.2.0" },
@@ -421,7 +420,7 @@ dev = [
 ]
 doc = [
     { name = "ansys-common-mcp", specifier = "==0.3.6" },
-    { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.4" },
+    { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.5" },
     { name = "ansys-sphinx-theme", extras = ["autoapi", "changelog"], specifier = "==1.12.1" },
     { name = "jupytext", specifier = "==1.19.8" },
     { name = "myst-parser", specifier = "==5.2.0" },
@@ -437,7 +436,7 @@ doc = [
 ]
 eval = [
     { name = "ansys-common-mcp", specifier = "==0.3.6" },
-    { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.4" },
+    { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.5" },
     { name = "jsonschema", specifier = "==4.26.0" },
     { name = "openai", specifier = "==3.66.0" },
     { name = "pytest", specifier = "==9.2.0" },
@@ -447,7 +446,7 @@ eval = [
 ]
 tests = [
     { name = "ansys-common-mcp", specifier = "==0.3.6" },
-    { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.4" },
+    { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.5" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = "==1.5.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
