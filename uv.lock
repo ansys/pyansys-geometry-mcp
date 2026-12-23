@@ -270,16 +270,16 @@ wheels = [
 
 [[package]]
 name = "ansys-common-mcp"
-version = "0.3.6"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastmcp" },
     { name = "mcp" },
     { name = "pydantic-settings" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9a/c0/df1063a9a6d9009b063fb1a2b38973eec5f972f4a83d0129b26f9ba200c5/ansys_common_mcp-0.3.6.tar.gz", hash = "sha256:97bcf0a7fa701958b004409bf8bc039d7fa14c3f9ebca484fd12336a345f662b", size = 24644, upload-time = "2026-10-05T15:52:08.566Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bc/76/30e5465468cc685a054ccc67430073b4db1a5d534929b7aafd59a3c96201/ansys_common_mcp-0.4.0.tar.gz", hash = "sha256:9e22bc88bc443085a5bed3a637219df98130fb7c034d608f7991d8474a40f8b5", size = 26146, upload-time = "2026-12-22T21:04:04.705Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/40/05/7f69467312ecffb834653f1e42691ed105205c446b7bdad481c4a6e1793a/ansys_common_mcp-0.3.6-py3-none-any.whl", hash = "sha256:5c4f97576335ac14007184515659fa95200a84c80cdc5c1b58b383ae7a5ed1c7", size = 28208, upload-time = "2026-10-05T15:52:07.158Z" },
+    { url = "https://files.pythonhosted.org/packages/36/38/5aedc32d09712783a5860628d36306ba73d3f66dac4cc8ca53d1c91974b0/ansys_common_mcp-0.4.0-py3-none-any.whl", hash = "sha256:c0b434f34fe0fb7712e90ca1a62527bd218fdda7ece8fec9a32cc25e54d198b5", size = 30524, upload-time = "2026-12-22T21:04:03.707Z" },
 ]
 
 [[package]]
@@ -390,7 +390,7 @@ tests = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ansys-common-mcp", specifier = ">=0.3.6" },
+    { name = "ansys-common-mcp", specifier = "==0.4.0" },
     { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.5" },
     { name = "black", specifier = ">=23.7.0" },
     { name = "isort", specifier = ">=5.13.0" },
@@ -398,7 +398,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "ansys-common-mcp", specifier = "==0.3.6" },
+    { name = "ansys-common-mcp", specifier = "==0.4.0" },
     { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.5" },
     { name = "ansys-sphinx-theme", extras = ["autoapi", "changelog"], specifier = "==1.12.1" },
     { name = "jupytext", specifier = "==1.19.8" },
@@ -407,7 +407,7 @@ dev = [
     { name = "nbsphinx", specifier = "==0.9.8" },
     { name = "notebook", specifier = "==7.7.0" },
     { name = "pre-commit", specifier = "==4.7.0" },
-    { name = "pypdf", specifier = "==7.4.0" },
+    { name = "pypdf", specifier = "==7.4.2" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = "==1.5.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
@@ -419,7 +419,7 @@ dev = [
     { name = "sphinx-jinja", specifier = "==2.0.2" },
 ]
 doc = [
-    { name = "ansys-common-mcp", specifier = "==0.3.6" },
+    { name = "ansys-common-mcp", specifier = "==0.4.0" },
     { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.5" },
     { name = "ansys-sphinx-theme", extras = ["autoapi", "changelog"], specifier = "==1.12.1" },
     { name = "jupytext", specifier = "==1.19.8" },
@@ -427,7 +427,7 @@ doc = [
     { name = "nbconvert", specifier = "==7.18.0" },
     { name = "nbsphinx", specifier = "==0.9.8" },
     { name = "notebook", specifier = "==7.7.0" },
-    { name = "pypdf", specifier = "==7.4.0" },
+    { name = "pypdf", specifier = "==7.4.2" },
     { name = "sphinx", specifier = "==9.1.1" },
     { name = "sphinx-click", specifier = "==6.2.0" },
     { name = "sphinx-copybutton", specifier = "==0.5.2" },
@@ -435,17 +435,17 @@ doc = [
     { name = "sphinx-jinja", specifier = "==2.0.2" },
 ]
 eval = [
-    { name = "ansys-common-mcp", specifier = "==0.3.6" },
+    { name = "ansys-common-mcp", specifier = "==0.4.0" },
     { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.5" },
     { name = "jsonschema", specifier = "==4.26.0" },
-    { name = "openai", specifier = "==3.69.1" },
+    { name = "openai", specifier = "==3.71.0" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = "==1.5.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-mock", specifier = "==3.17.0" },
 ]
 tests = [
-    { name = "ansys-common-mcp", specifier = "==0.3.6" },
+    { name = "ansys-common-mcp", specifier = "==0.4.0" },
     { name = "ansys-geometry-core", extras = ["all"], specifier = "==0.18.5" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = "==1.5.0" },
@@ -3342,7 +3342,7 @@ wheels = [
 
 [[package]]
 name = "openai"
-version = "3.69.1"
+version = "3.71.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -3352,9 +3352,9 @@ dependencies = [
     { name = "sniffio" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fb/af/c45ce404495eeafa106e624a36a2b5cc5cbf546c03199120aae7ae342c5a/openai-3.69.1.tar.gz", hash = "sha256:9ce03e0e959ea49749fc39a83320a37d1aac6ea944bdce38f09390eaa4355c2d", size = 2568994, upload-time = "2026-12-14T22:08:47.833Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c2/d6/32b74d54f2628c2b89855a2cfd0b04d039c0950eea39ef8b3f5a2d5de2ce/openai-3.71.0.tar.gz", hash = "sha256:073407078c37930ea0c81b73c52f663b8ca606725f4d1faab1200f1859c6e2c4", size = 2583776, upload-time = "2026-12-16T06:52:51.729Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1e/fc/5edac2d21a132f036a1147082bd341e9b7ed855f17d1079dc012123f5f14/openai-3.69.1-py3-none-any.whl", hash = "sha256:ce440cf60d8b0725c9cfa0ca086c65eb76faeb98844a6d7a230bf22dfafb728f", size = 2692445, upload-time = "2026-12-14T22:08:45.59Z" },
+    { url = "https://files.pythonhosted.org/packages/39/51/02bb096c84d7bd440cc6259496a479ed0cdf1d83e0fc7e8dacb27702d286/openai-3.71.0-py3-none-any.whl", hash = "sha256:0e65464cc8b50c3b6dafc88c3ac3b1e9b96c36fc377dcf91813c123a6252d6ee", size = 2714968, upload-time = "2026-12-16T06:52:49.547Z" },
 ]
 
 [[package]]
@@ -4085,11 +4085,11 @@ wheels = [
 
 [[package]]
 name = "pypdf"
-version = "7.4.0"
+version = "7.4.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/5e/89/98266e12558e369c07befa926722c66d96b5316754a96e257229ba05a860/pypdf-7.4.0.tar.gz", hash = "sha256:dc7965d25055a11ede1fc1ea5c2a737505c46eb747f702f45b2c696eeaa524ec", size = 7294846, upload-time = "2026-12-14T15:14:10.134Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/34/eb/29d0fc2724ebf0d78be78e6d3f48b2eb3bb44440136b666a0becc2ce99b9/pypdf-7.4.2.tar.gz", hash = "sha256:f1051628b0743fbbb547b7d2a2cfac8a66dafd038605502b8a0f5fd815ce9f59", size = 7301874, upload-time = "2026-12-19T09:25:11.256Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/71/66/ee656e10e45e7b452921a1dacf4a76878c89885fea815f96b1b55e07ec1a/pypdf-7.4.0-py3-none-any.whl", hash = "sha256:3a424a03c8eb7fee05a7224b74db97f117b2fadb1627bfdee0cf5b27561492e9", size = 439721, upload-time = "2026-12-14T15:14:08.246Z" },
+    { url = "https://files.pythonhosted.org/packages/22/9e/d1dfa9f3fe72390050fff365c34137aab93f9d46771046fdd33ba0281ada/pypdf-7.4.2-py3-none-any.whl", hash = "sha256:50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7", size = 441183, upload-time = "2026-12-19T09:25:08.781Z" },
 ]
 
 [[package]]
