@@ -21,7 +21,7 @@ jobs:
     env:
       GH_ACTOR_EMAIL: ${{ github.actor }}@users.noreply.github.com
     steps:
-      - uses: ansys/actions/code-style@0d6b85c113763118d54066303e7fb187249b582a # v11.2.2
+      - uses: ansys/actions/code-style@61245769300cc64a7cafb5d93f9546a96128072a # v11.2.3
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
           commit-changes: true
