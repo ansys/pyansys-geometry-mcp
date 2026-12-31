@@ -1,0 +1,192 @@
+
+
+
+
+
+
+The ``repair_tools.py`` module
+==============================
+
+.. py:module:: ansys.geometry.mcp.tools.repair_tools
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: repair_tools
+.. tab-set::
+
+
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~inspect_geometry`
+            - Resolve the requested body scope and format inspection results.
+
+
+          * - :py:obj:`~repair_geometry`
+            - Validate repair options and call the backend repair API.
+
+
+
+    .. tab-item:: Attributes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~logger`
+            - 
+
+
+          * - :py:obj:`~RepairOperation`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+MCP repair tools for PyAnsys Geometry-MCP.
+
+Tools that survey and clean up imported or otherwise defective geometry.
+
+- ``inspect_geometry`` reports issues without touching the model.
+- ``repair_geometry`` applies one repair operation to a scope of bodies.
+
+Each function decorated with ``@app.tool()`` is exposed as an MCP tool.
+The ``ctx`` parameter provides access to the app context (and thus
+to the live product instance and command history).
+
+Notes
+-----
+Import this module in ``tools/__init__.py`` (already done) to register these
+tools with the server before it starts.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: inspect_geometry(ctx: fastmcp.server.Context, body_ids: list[str] | None = None, named_selection: str | None = None, selection_handle: str | None = None) -> str
+
+   Resolve the requested body scope and format inspection results.
+
+   Parameters
+   ----------
+   ctx : Context
+       MCP request context (injected automatically).
+   body_ids : list of str, default: None
+       IDs of the bodies to inspect. Look up a body named by the user with
+       ``list_entities(entity_type="body", name=...)``.
+   named_selection : str, default: None
+       Label of a named selection whose bodies should be inspected.
+   selection_handle : str, default: None
+       Handle of a selection builder (from ``create_selection_builder``) whose
+       selected bodies should be inspected.
+
+   Returns
+   -------
+   str
+       Issues grouped by body, or an error message.
+
+
+
+.. py:function:: repair_geometry(ctx: fastmcp.server.Context, operation: RepairOperation, body_ids: list[str] | None = None, named_selection: str | None = None, selection_handle: str | None = None, length: float | None = None, angle: float | None = None, max_distance: float | None = None, allow_multiple_bodies: bool | None = None, maintain_components: bool | None = None, check_for_coincidence: bool | None = None, comprehensive_result: bool = False, distance: float | None = None, area: float | None = None, width: float | None = None, min_height: float | None = None, max_height: float | None = None) -> str
+
+   Validate repair options and call the backend repair API.
+
+   Parameters
+   ----------
+   ctx : Context
+       MCP request context (injected automatically).
+   operation : str
+       Which repair to apply. Options are ``"all"``, ``"short_edges"``, ``"extra_edges"``,
+       ``"split_edges"``, ``"simplify"``, ``"stitch_faces"``,
+       ``"missing_faces"``, ``"small_faces"``, and ``"logos"``.
+   body_ids : list of str, default: None
+       IDs of the bodies to repair. Look up a body named by the user with
+       ``list_entities(entity_type="body", name=...)``.
+   named_selection : str, default: None
+       Label of a named selection whose bodies should be repaired.
+   selection_handle : str, default: None
+       Handle of a selection builder (from ``create_selection_builder``) whose
+       selected bodies should be repaired.
+   length : float, default: None
+       Maximum edge length in meters for ``"short_edges"`` and ``"split_edges"``.
+   angle : float, default: None
+       Minimum angle between edges in degrees for ``"split_edges"``. Minimum
+       angle between faces in degrees for ``"missing_faces"``.
+   max_distance : float, default: None
+       Maximum gap between faces to stitch in meters for ``"stitch_faces"``.
+   allow_multiple_bodies : bool, default: None
+       Whether ``"stitch_faces"`` may leave more than one resulting body.
+   maintain_components : bool, default: None
+       Whether ``"stitch_faces"`` stitches only within each component.
+   check_for_coincidence : bool, default: None
+       Whether ``"stitch_faces"`` also searches for coincident surfaces.
+   distance : float, default: None
+       Minimum distance in meters between faces for ``"missing_faces"``.
+   area : float, default: None
+       Maximum face area in square meters for ``"small_faces"``.
+   width : float, default: None
+       Maximum face width in meters for ``"small_faces"``.
+   min_height : float, default: None
+       Minimum logo height in meters for ``"logos"``. Omit to use the backend default.
+   max_height : float, default: None
+       Maximum logo height in meters for ``"logos"``. Required for ``"logos"``. Ask the
+       user for it if they have not given one. Never guess it.
+   comprehensive_result : bool, default: False
+       Whether to fix each problem area individually. This is expensive. It costs one
+       backend round trip per problem area. Leave it set to ``False`` unless the user
+       asks for it. This parameter is not supported by ``operation="all"``,
+       ``"missing_faces"``, ``"small_faces"``, or ``"logos"``. The face operations fix each
+       detected region.
+
+   Returns
+   -------
+   str
+       Summary of what was found and repaired, or an error message.
+
+
+
+.. py:data:: logger
+
+.. py:data:: RepairOperation
+
+
+
